@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión: El Rescate del Aula Digital</title>
+    <!-- Modern Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <style>
+        /* === VARIABLES & THEME === */
+        :root {
+            --bg-base: #0B0C10;
+            /* Cyber dark blue/black */
+            --bg-panel: #1F2833;
+            --primary: #66FCF1;
+            /* Neon cyan */
+            --primary-dim: #45A29E;
+            --text-main: #C5C6C7;
+            --success: #4ade80;
+            /* Neon green */
+            --error: #ef4444;
+            /* Neon red */
+            --warning: #facc15;
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'Share Tech Mono', monospace;
+            --transition-speed: 0.4s;
+        }
+
+        /* === RESET & BASE === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* Animated Cyberpunk Background */
+            background-image:
+                linear-gradient(rgba(102, 252, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(102, 252, 241, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: backgroundScroll 20s linear infinite;
+        }
+
+        @keyframes backgroundScroll {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 30px 30px;
+            }
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: repeating-linear-gradient(0deg,
+                    rgba(0, 0, 0, 0.15),
+                    rgba(0, 0, 0, 0.15) 1px,
+                    transparent 1px,
+                    transparent 2px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* === HUD (Header Fijo) === */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(31, 40, 51, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--primary-dim);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .hud-timer {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(102, 252, 241, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .timer-warning {
+            color: var(--error);
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+            animation: pulse 1s infinite;
+        }
+
+        .hud-inventory {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            letter-spacing: 5px;
+            color: #fff;
+        }
+
+        .digit {
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border: 1px solid var(--primary-dim);
+            border-radius: 4px;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        /* === BOTÓN FLOTANTE AUDIO === */
+        #audio-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-panel);
+            border: 2px solid var(--primary-dim);
+            color: var(--primary);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all var(--transition-speed);
+            font-size: 1.5rem;
+        }
+
+        #audio-toggle:hover {
+            box-shadow: 0 0 15px var(--primary);
+            transform: scale(1.1);
+        }
+
+        /* === GAME CONTAINER === */
+        #game-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 100px 20px 80px;
+            /* Margen para HUD y el audio botón */
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            background: rgba(31, 40, 51, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--primary-dim);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+        }
+
+        .screen.active {
+            display: block;
+            animation: screenEnter var(--transition-speed) ease-out forwards;
+        }
+
+        /* === CONTENEDORES DE ASSETS (Vectores/Imágenes) === */
+        .asset-container {
+            width: 100%;
+            max-width: 300px;
+            aspect-ratio: 1 / 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--primary-dim);
+            border-radius: 12px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(69, 162, 158, 0.2);
+        }
+
+        /* Las imágenes dentro de los contenedores se ajustarán automáticamente */
+        .asset-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* === TIPOGRAFÍA === */
+        h1,
+        h2,
+        h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+        }
+
+        p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        /* === GLITCH EFFECT (Avanzado) === */
+        .glitch-wrapper {
+            position: relative;
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--error);
+        }
+
+        .glitch {
+            position: relative;
+            display: inline-block;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-panel);
+        }
+
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 var(--primary);
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 var(--success);
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        /* === FORMULARIOS Y BOTONES === */
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(11, 12, 16, 0.8);
+            border: 1px solid var(--primary-dim);
+            color: #fff;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(102, 252, 241, 0.3);
+        }
+
+        .btn-primary {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+            color: var(--bg-base);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Botón oculto (Easter Egg) */
+        .hidden-btn {
+            background: transparent;
+            color: transparent;
+            border: none;
+            width: 30px;
+            height: 30px;
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            cursor: crosshair;
+        }
+
+        /* === NOTIFICACIONES TOAST === */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: var(--bg-panel);
+            color: #fff;
+            padding: 15px 25px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary);
+            font-family: var(--font-mono);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s ease forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.success {
+            border-color: var(--success);
+        }
+
+        .toast.error {
+            border-color: var(--error);
+        }
+
+        .toast.hiding {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        /* === ANIMACIONES KEYFRAMES === */
+        @keyframes screenEnter {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes glitch-anim {
+            0% {
+                clip: rect(21px, 9999px, 86px, 0);
+            }
+
+            20% {
+                clip: rect(6px, 9999px, 83px, 0);
+            }
+
+            40% {
+                clip: rect(74px, 9999px, 3px, 0);
+            }
+
+            60% {
+                clip: rect(65px, 9999px, 95px, 0);
+            }
+
+            80% {
+                clip: rect(38px, 9999px, 34px, 0);
+            }
+
+            100% {
+                clip: rect(21px, 9999px, 92px, 0);
+            }
+        }
+
+        @keyframes glitch-anim-2 {
+            0% {
+                clip: rect(81px, 9999px, 49px, 0);
+            }
+
+            20% {
+                clip: rect(59px, 9999px, 48px, 0);
+            }
+
+            40% {
+                clip: rect(100px, 9999px, 97px, 0);
+            }
+
+            60% {
+                clip: rect(82px, 9999px, 9px, 0);
+            }
+
+            80% {
+                clip: rect(7px, 9999px, 38px, 0);
+            }
+
+            100% {
+                clip: rect(43px, 9999px, 72px, 0);
+            }
+        }
+
+        /* === CHAOTIC LAYOUT (PUZZLE FEEL) === */
+        .chaotic-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .chaotic-layout .form-group {
+            width: 45%;
+            margin-bottom: 0;
+            background: rgba(31, 40, 51, 0.8);
+            padding: 15px;
+            border: 1px solid var(--primary-dim);
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .chaotic-layout .form-group:nth-child(odd) {
+            transform: rotate(-3deg) translateY(5px);
+        }
+
+        .chaotic-layout .form-group:nth-child(even) {
+            transform: rotate(2deg) translateY(-5px);
+        }
+
+        .chaotic-layout .form-group:hover {
+            transform: scale(1.05) rotate(0deg);
+            z-index: 10;
+        }
+
+        /* === BUGS ANIMATION === */
+        .cyber-bug {
+            position: fixed;
+            font-size: 1.5rem;
+            color: var(--primary-dim);
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+            filter: drop-shadow(0 0 5px var(--primary));
+            transition: left 10s linear, top 10s linear;
+        }
+
+        /* === MOBILE FIRST RESPONSIVIDAD === */
+        @media (min-width: 600px) {
+            .btn-primary {
+                width: auto;
+            }
+
+            #hud {
+                flex-direction: row;
+            }
+        }
+
+        @media (max-width: 599px) {
+            .glitch-wrapper {
+                font-size: 1.8rem;
+            }
+
+            #hud {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            #game-wrapper {
+                padding-top: 120px;
+            }
+
+            .screen {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HUD SUPERIOR -->
+    <div id="hud">
+        <div class="hud-timer" id="timer-display">
+            ⏱ 02:00
+        </div>
+        <div class="hud-inventory" id="inventory-display">
+            [ X ] [ X ] [ X ]
+        </div>
+    </div>
+
+    <!-- BOTÓN DE AUDIO MUTE/UNMUTE -->
+    <button id="audio-toggle" onclick="audioManager.toggleMute()" title="Silenciar/Activar Audio">
+        🔊
+    </button>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container"></div>
+
+    <!-- WRAPPER DEL JUEGO -->
+    <div id="game-wrapper">
+
+        <!-- PANTALLA 1: INICIO -->
+        <div id="screen-1" class="screen active">
+            <div class="glitch-wrapper">
+                <span class="glitch" data-text="ERROR 404">ERROR 404</span>
+                <br>AULA BLOQUEADA
+            </div>
+
+            <!-- CONTENEDOR PARA IMAGEN/VECTOR (Reemplazar con tu arte) -->
+            <div class="asset-container" style="min-height: 200px;">
+                <img src="assets/terminal_screen_intro.png" alt="Terminal">
+            </div>
+
+            <p>El virus <strong>Silencio Digital</strong> ha encriptado todos los recursos pedagógicos del curso de
+                idiomas. El servidor central está a punto de colapsar.</p>
+            <div
+                style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--warning); padding: 10px 15px; margin-bottom: 15px; text-align: left;">
+                <p style="color: var(--warning); font-size: 1.1rem; margin-bottom: 0;">
+                    ⚠️ <strong>ADVERTENCIA:</strong> La integridad del sistema es crítica. Tienes exactamente <strong>2
+                        MINUTOS</strong> para completar la recuperación antes del colapso total.
+                </p>
+            </div>
+            <p>Explora esta interfaz y encuentra la puerta trasera para iniciar la secuencia de comandos.</p>
+
+            <button class="btn-primary" onclick="gameManager.startSequence()">INICIAR RECUPERACIÓN MANUAL</button>
+
+            <!-- Easter Egg original mantenido (puerta trasera real) -->
+            <button class="hidden-btn" onclick="gameManager.startSequence(true)">.</button>
+        </div>
+
+        <!-- PANTALLA 2: RETO 1 -->
+        <div id="screen-2" class="screen">
+            <h2>Nivel 1: Restaurar Estructura</h2>
+            <p>El flujo pedagógico ha sido corrompido. Ordena los pasos de una sesión de aprendizaje efectiva
+                seleccionando el orden lógico.</p>
+
+            <div class="asset-container">
+                <img src="assets/flowchart_diagram_tech.png" alt="Diagrama de flujo">
+            </div>
+
+            <div class="chaotic-layout">
+                <div class="form-group">
+                    <label>Paso 1:</label>
+                    <select id="op1">
+                        <option value="0">-- Selecciona --</option>
+                        <option value="3">Foro de práctica</option>
+                        <option value="1">Syllabus / Guía de aprendizaje</option>
+                        <option value="4">Buzón de evaluación</option>
+                        <option value="2">Material multimedia</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Paso 2:</label>
+                    <select id="op2">
+                        <option value="0">-- Selecciona --</option>
+                        <option value="3">Foro de práctica</option>
+                        <option value="1">Syllabus / Guía de aprendizaje</option>
+                        <option value="4">Buzón de evaluación</option>
+                        <option value="2">Material multimedia</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Paso 3:</label>
+                    <select id="op3">
+                        <option value="0">-- Selecciona --</option>
+                        <option value="3">Foro de práctica</option>
+                        <option value="1">Syllabus / Guía de aprendizaje</option>
+                        <option value="4">Buzón de evaluación</option>
+                        <option value="2">Material multimedia</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Paso 4:</label>
+                    <select id="op4">
+                        <option value="0">-- Selecciona --</option>
+                        <option value="3">Foro de práctica</option>
+                        <option value="1">Syllabus / Guía de aprendizaje</option>
+                        <option value="4">Buzón de evaluación</option>
+                        <option value="2">Material multimedia</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="gameManager.checkReto1()">Compilar Orden</button>
+            <div style="text-align: right;">
+                <button id="btn-next-1" class="btn-primary"
+                    style="display:none; width: auto; border-color: var(--success); color: var(--success);"
+                    onclick="gameManager.nextScreen(2, 3)">Avanzar al Nivel 2 ➔</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 3: RETO 2 -->
+        <div id="screen-3" class="screen">
+            <h2>Nivel 2: Reconectar Formatos</h2>
+            <p>Los archivos multimedia han perdido sus extensiones. Empareja cada tipo de recurso con su formato web
+                ideal.</p>
+
+            <div class="asset-container">
+                <img src="assets/fiber_optic_cables.png" alt="Cables desconectados">
+            </div>
+
+            <div class="chaotic-layout">
+                <div class="form-group">
+                    <label>Audio ligero para ejercicios de listening:</label>
+                    <select id="fmt1">
+                        <option value="">-- Formato --</option>
+                        <option value="pdf">.PDF</option>
+                        <option value="mp3">.MP3</option>
+                        <option value="png">.PNG</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Imagen con fondo transparente para el banner:</label>
+                    <select id="fmt2">
+                        <option value="">-- Formato --</option>
+                        <option value="pdf">.PDF</option>
+                        <option value="mp3">.MP3</option>
+                        <option value="png">.PNG</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Documento de lectura estático e imprimible:</label>
+                    <select id="fmt3">
+                        <option value="">-- Formato --</option>
+                        <option value="pdf">.PDF</option>
+                        <option value="mp3">.MP3</option>
+                        <option value="png">.PNG</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="gameManager.checkReto2()">Sincronizar Archivos</button>
+            <div style="text-align: right;">
+                <button id="btn-next-2" class="btn-primary"
+                    style="display:none; width: auto; border-color: var(--success); color: var(--success);"
+                    onclick="gameManager.nextScreen(3, 4)">Avanzar al Nivel 3 ➔</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 4: RETO 3 -->
+        <div id="screen-4" class="screen">
+            <h2>Nivel 3: Bóveda de Evaluación</h2>
+            <p>El módulo de evaluaciones está protegido. Selecciona la herramienta LMS correcta para cada escenario
+                pedagógico.</p>
+
+            <div class="asset-container">
+                <img src="assets/digital_vault_lock.png" alt="Candado digital">
+            </div>
+
+            <div class="chaotic-layout">
+                <div class="form-group">
+                    <label>Evaluar un ensayo de 'writing' de forma estandarizada y transparente:</label>
+                    <select id="tool1">
+                        <option value="">-- Herramienta --</option>
+                        <option value="rubrica">Matriz / Rúbrica</option>
+                        <option value="quiz">Cuestionario Automatizado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Comprobar vocabulario rápidamente con auto-calificación:</label>
+                    <select id="tool2">
+                        <option value="">-- Herramienta --</option>
+                        <option value="rubrica">Matriz / Rúbrica</option>
+                        <option value="quiz">Cuestionario Automatizado</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="gameManager.checkReto3()">Hackear Bóveda</button>
+            <div style="text-align: right;">
+                <button id="btn-next-3" class="btn-primary"
+                    style="display:none; width: auto; border-color: var(--success); color: var(--success);"
+                    onclick="gameManager.nextScreen(4, 5)">Acceder al Servidor Central ➔</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 5: SERVIDOR CENTRAL -->
+        <div id="screen-5" class="screen">
+            <h2 style="color: var(--success);">Servidor Central Alcanzado</h2>
+            <p>Introduce el código maestro de 3 dígitos que has recolectado en tu inventario superior.</p>
+
+            <div class="asset-container" style="border-color: var(--success);">
+                <img src="assets/central_server_core.png" alt="Núcleo del servidor">
+            </div>
+
+            <div class="form-group" style="text-align: center;">
+                <input type="text" id="final-code" maxlength="3" placeholder="***"
+                    style="width: 150px; font-size: 2rem; text-align: center; letter-spacing: 10px;">
+            </div>
+
+            <button class="btn-primary" style="border-color: var(--success); color: var(--success);"
+                onclick="gameManager.checkFinal()">EJECUTAR REINICIO DEL SISTEMA</button>
+        </div>
+
+        <!-- PANTALLA: GAME OVER -->
+        <div id="screen-gameover" class="screen" style="text-align: center; border-color: var(--error);">
+            <div class="glitch-wrapper">
+                <span class="glitch" data-text="SISTEMA CAÍDO">SISTEMA CAÍDO</span>
+            </div>
+            <p style="color: var(--error); font-size: 1.2rem;">El tiempo se ha agotado. El virus ha tomado control
+                total.</p>
+            <button class="btn-primary" style="width: auto; margin-top: 20px;" onclick="location.reload()">Reintentar
+                Misión</button>
+        </div>
+
+        <!-- PANTALLA: ÉXITO -->
+        <div id="screen-success" class="screen" style="text-align: center; border-color: var(--success);">
+            <h1 style="color: var(--success); font-size: 2.5rem;">¡AULA RESTAURADA!</h1>
+
+            <div class="asset-container" style="border: none;">
+                <img src="assets/holographic_success_trophy.png" alt="Trofeo / Victoria">
+            </div>
+
+            <p>Excelente trabajo. Has neutralizado la amenaza y recuperado el entorno virtual de aprendizaje.</p>
+            <br>
+            <!-- Reemplaza el href con el link a tu formulario de reflexión final LMS -->
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLScgxz2xIZ_A02-x1K2-Pmfc2pMPjZB9L-HzX-VQlanx4mUkjQ/viewform?usp=header"
+                target="_blank" class="btn-primary"
+                style="background: var(--success); color: var(--bg-base); text-decoration: none;">Ir al Formulario de
+                Reflexión Final</a>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * CONFIGURACIÓN DE ASSETS (Audio)
+         * ==========================================
+         * INSTRUCCIONES:
+         * Reemplaza las siguientes URLs con las rutas reales de tus archivos.
+         * Puedes subir tus MP3 a la misma carpeta y poner algo como: background: 'bg_music.mp3'
+         */
+        const ASSETS = {
+            audio: {
+                // URLs de prueba provistas (Sustitúyelas con tus SFX)
+                background: 'audio/the_mountain-suspense-cyberpunk-375986.mp3', // Loop oscuro/cyber
+                click: 'audio/freesound_community-ui-click-43196.mp3', // Hover / Clicks en UI
+                success: 'audio/success-1-6297.mp3', // Respuesta correcta
+                error: 'audio/error-126627.mp3', // Error / Glitch
+                warning: 'audio/warning-alarm-38506.mp3' // Tiempo a punto de agotarse
+            }
+        };
+
+        /**
+         * ==========================================
+         * CLASE: AudioManager
+         * Maneja la reproducción global de sonidos.
+         * ==========================================
+         */
+        class AudioManager {
+            constructor() {
+                this.bgm = new Audio(ASSETS.audio.background);
+                this.bgm.loop = true;
+                this.bgm.volume = 0.3; // Volumen musical bajo
+
+                this.sfx = {
+                    click: new Audio(ASSETS.audio.click),
+                    success: new Audio(ASSETS.audio.success),
+                    error: new Audio(ASSETS.audio.error),
+                    warning: new Audio(ASSETS.audio.warning)
+                };
+
+                // Reducir volumen de SFX si es necesario
+                Object.values(this.sfx).forEach(audio => audio.volume = 0.6);
+
+                this.isMuted = false;
+                this.bgmStarted = false;
+            }
+
+            playBGM() {
+                if (!this.bgmStarted && !this.isMuted) {
+                    this.bgm.play().catch(e => console.warn('Autoplay evitado por el navegador. El usuario debe interactuar primero.'));
+                    this.bgmStarted = true;
+                }
+            }
+
+            playSFX(type) {
+                if (!this.isMuted && this.sfx[type]) {
+                    this.sfx[type].currentTime = 0; // Permite solapar el mismo sonido rápido
+                    this.sfx[type].play().catch(e => { });
+                }
+            }
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                const btn = document.getElementById('audio-toggle');
+
+                if (this.isMuted) {
+                    this.bgm.pause();
+                    btn.innerHTML = '🔇';
+                    btn.style.opacity = '0.5';
+                } else {
+                    if (this.bgmStarted) this.bgm.play();
+                    btn.innerHTML = '🔊';
+                    btn.style.opacity = '1';
+                }
+            }
+        }
+
+        /**
+         * ==========================================
+         * CLASE: ToastManager
+         * Sustituto visual e inmersivo para "alert()".
+         * ==========================================
+         */
+        class ToastManager {
+            static container = document.getElementById('toast-container');
+
+            static show(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+
+                const icon = type === 'success' ? '✅' : '❌';
+                toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+
+                this.container.appendChild(toast);
+
+                // Se auto-destruye tras 4 segundos
+                setTimeout(() => {
+                    toast.classList.add('hiding');
+                    toast.addEventListener('animationend', () => toast.remove());
+                }, 4000);
+            }
+        }
+
+        /**
+         * ==========================================
+         * CLASE: GameManager
+         * Gestiona la lógica principal del Escape Room.
+         * ==========================================
+         */
+        class GameManager {
+            constructor() {
+                this.inventory = ['X', 'X', 'X']; // Los 3 dígitos clave
+                this.totalSeconds = 3 * 60; // 3 Minutos
+                this.timerInterval = null;
+                this.timerStarted = false;
+                this.isGameOver = false;
+
+                this.setupMicrointeractions();
+            }
+
+            // Añade el sonido "click" al hover de elementos interactivos
+            setupMicrointeractions() {
+                document.querySelectorAll('button, select, input, a.btn-primary').forEach(el => {
+                    el.addEventListener('mouseenter', () => audioManager.playSFX('click'));
+                });
+            }
+
+            updateHUD() {
+                const invHTML = this.inventory.map(d => `<span class="digit">${d}</span>`).join(' ');
+                document.getElementById('inventory-display').innerHTML = invHTML;
+            }
+
+            startSequence(isEasterEgg = false) {
+                if (isEasterEgg) {
+                    audioManager.playSFX('success');
+                    ToastManager.show('Puerta trasera detectada. Iniciando.');
+                } else {
+                    audioManager.playSFX('click');
+                }
+
+                this.startTimer();
+                this.nextScreen(1, 2);
+            }
+
+            startTimer() {
+                if (this.timerStarted) return;
+                this.timerStarted = true;
+
+                audioManager.playBGM(); // Intentamos reproducir la música de fondo
+
+                const timerDisplay = document.getElementById('timer-display');
+
+                this.timerInterval = setInterval(() => {
+                    if (this.isGameOver) {
+                        clearInterval(this.timerInterval);
+                        return;
+                    }
+
+                    this.totalSeconds--;
+
+                    const minutes = Math.floor(this.totalSeconds / 60);
+                    const seconds = this.totalSeconds % 60;
+
+                    timerDisplay.innerText = `⏱ ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                    // Alerta visual y sonora cuando quedan 5 minutos (300 segs)
+                    if (this.totalSeconds === 300) {
+                        timerDisplay.classList.add('timer-warning');
+                        audioManager.playSFX('warning');
+                        ToastManager.show('¡ADVERTENCIA: 5 MINUTOS RESTANTES!', 'error');
+                    }
+
+                    if (this.totalSeconds <= 0) {
+                        this.triggerGameOver();
+                    }
+                }, 1000);
+            }
+
+            triggerGameOver() {
+                this.isGameOver = true;
+                clearInterval(this.timerInterval);
+                audioManager.playSFX('error');
+                this.hideAllScreens();
+                document.getElementById('screen-gameover').classList.add('active');
+            }
+
+            hideAllScreens() {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            }
+
+            nextScreen(current, next) {
+                this.hideAllScreens();
+                document.getElementById('screen-' + next).classList.add('active');
+                audioManager.playSFX('click');
+                // Vuelve arriba suavemente en pantallas pequeñas
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            /* === LÓGICA DE RETOS === */
+
+            checkReto1() {
+                const v1 = document.getElementById('op1').value;
+                const v2 = document.getElementById('op2').value;
+                const v3 = document.getElementById('op3').value;
+                const v4 = document.getElementById('op4').value;
+
+                // La secuencia correcta es Syllabus (1) -> Multimedia (2) -> Foro (3) -> Evaluación (4)
+                if (v1 === "1" && v2 === "2" && v3 === "3" && v4 === "4") {
+                    audioManager.playSFX('success');
+                    ToastManager.show('Secuencia restaurada. Primer dígito: 4');
+                    this.inventory[0] = '4';
+                    this.updateHUD();
+                    document.getElementById('btn-next-1').style.display = 'inline-block';
+                } else {
+                    audioManager.playSFX('error');
+                    ToastManager.show('Estructura inestable. Revisa la lógica.', 'error');
+                }
+            }
+
+            checkReto2() {
+                const f1 = document.getElementById('fmt1').value;
+                const f2 = document.getElementById('fmt2').value;
+                const f3 = document.getElementById('fmt3').value;
+
+                // Correcto: Audio -> mp3, Imagen -> png, Documento -> pdf
+                if (f1 === "mp3" && f2 === "png" && f3 === "pdf") {
+                    audioManager.playSFX('success');
+                    ToastManager.show('Cables sincronizados. Segundo dígito: 7');
+                    this.inventory[1] = '7';
+                    this.updateHUD();
+                    document.getElementById('btn-next-2').style.display = 'inline-block';
+                } else {
+                    audioManager.playSFX('error');
+                    ToastManager.show('Cortocircuito. Formatos incorrectos.', 'error');
+                }
+            }
+
+            checkReto3() {
+                const t1 = document.getElementById('tool1').value;
+                const t2 = document.getElementById('tool2').value;
+
+                // Correcto: Ensayo -> Rubrica, Vocabulario -> Quiz
+                if (t1 === "rubrica" && t2 === "quiz") {
+                    audioManager.playSFX('success');
+                    ToastManager.show('Bóveda desencriptada. Tercer dígito: 2');
+                    this.inventory[2] = '2';
+                    this.updateHUD();
+                    document.getElementById('btn-next-3').style.display = 'inline-block';
+                } else {
+                    audioManager.playSFX('error');
+                    ToastManager.show('Acceso denegado a la bóveda.', 'error');
+                }
+            }
+
+            checkFinal() {
+                const code = document.getElementById('final-code').value;
+
+                // Código maestro completo
+                if (code === "472") {
+                    this.isGameOver = true;
+                    audioManager.playSFX('success');
+                    this.hideAllScreens();
+                    document.getElementById('screen-success').classList.add('active');
+                } else {
+                    audioManager.playSFX('error');
+                    ToastManager.show('Código maestro inválido.', 'error');
+
+                    // Penalidad de tiempo: Resta 1 minuto por cada fallo
+                    this.totalSeconds -= 60;
+                    if (this.totalSeconds < 0) this.totalSeconds = 0;
+                    ToastManager.show('Penalidad: -1 Minuto', 'error');
+
+                    // Efecto visual de fallo en el input
+                    const input = document.getElementById('final-code');
+                    input.style.borderColor = 'var(--error)';
+                    setTimeout(() => input.style.borderColor = 'var(--primary-dim)', 1000);
+                }
+            }
+        }
+
+        // ------------------------------------
+        // BOOTSTRAP DEL JUEGO
+        // ------------------------------------
+        const audioManager = new AudioManager();
+        const gameManager = new GameManager();
+        gameManager.updateHUD();
+
+        // BUGS ANIMATION SCRIPT
+        function spawnBugs() {
+            const bugIcons = ['🐛', '🕷️', '🪲', '🐜'];
+            const numBugs = 6;
+            for (let i = 0; i < numBugs; i++) {
+                let bug = document.createElement('div');
+                bug.innerText = bugIcons[Math.floor(Math.random() * bugIcons.length)];
+                bug.className = 'cyber-bug';
+                document.body.appendChild(bug);
+                animateBug(bug);
+            }
+        }
+
+        function animateBug(bug) {
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * window.innerHeight;
+            const targetX = Math.random() * window.innerWidth;
+            const targetY = Math.random() * window.innerHeight;
+            const angle = Math.atan2(targetY - y, targetX - x) * 180 / Math.PI;
+
+            bug.style.left = `${x}px`;
+            bug.style.top = `${y}px`;
+            bug.style.transform = `rotate(${angle + 90}deg)`;
+
+            // trigger reflow
+            void bug.offsetWidth;
+
+            const duration = 10000 + Math.random() * 15000;
+            bug.style.transition = `left ${duration}ms linear, top ${duration}ms linear`;
+            bug.style.left = `${targetX}px`;
+            bug.style.top = `${targetY}px`;
+
+            setTimeout(() => {
+                animateBug(bug); // loop
+            }, duration);
+        }
+        spawnBugs();
+
+    </script>
+</body>
+
+</html>
